@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ đồ Tư duy - Phát - Mechatronics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        
+        body { 
+            background: #f8fafc; 
+            overflow: hidden; 
+            margin: 0; 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Hiệu ứng lưới nền kỹ thuật */
+        #viewport { 
+            width: 100vw; height: 100vh; cursor: grab; position: relative;
+            background-image: radial-gradient(#e2e8f0 1.5px, transparent 1.5px);
+            background-size: 50px 50px;
+        }
+
+        #mindmap { transition: transform 0.15s cubic-bezier(0.2, 0, 0.2, 1); transform-origin: 0 0; }
+
+        /* Kiểu dáng các Node */
+        .node-box { fill: white; stroke: #e2e8f0; stroke-width: 2; transition: all 0.3s; cursor: pointer; }
+        .node-box:hover { stroke: #3b82f6; fill: #f8faff; filter: drop-shadow(0 10px 15px rgba(59, 130, 246, 0.15)); }
+        
+        .line-stat { stroke: #10b981; stroke-width: 3; fill: none; stroke-linecap: round; opacity: 0.6; }
+        .line-prob { stroke: #3b82f6; stroke-width: 3; fill: none; stroke-linecap: round; opacity: 0.6; }
+        .line-sub { stroke: #cbd5e1; stroke-width: 1.5; fill: none; stroke-dasharray: 4; }
+
+        /* Panel xuất hiện ở GIỮA */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px);
+            z-index: 2000; display: none; align-items: center; justify-content: center;
+        }
+        .content-card {
+            background: white; width: 90%; max-width: 600px; max-height: 85vh;
+            border-radius: 32px; padding: 40px; overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            transform: scale(0.9); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-active { display: flex; }
+        .modal-active .content-card { transform: scale(1); opacity: 1; }
+
+        /* Thiết kế Card công thức mới */
+        .formula-box {
+            background: #f1f5f9; border-left: 5px solid #3b82f6;
+            padding: 20px; border-radius: 16px; margin: 15px 0;
+        }
+        .stat-card { border-left-color: #10b981; background: #f0fdf4; }
+
+        .drop-zone {
+            border: 2px dashed #cbd5e1; border-radius: 20px; padding: 30px;
+            text-align: center; background: #f8fafc; cursor: pointer; transition: 0.3s;
+        }
+        .drop-zone:hover { border-color: #3b82f6; background: #eff6ff; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar" class="fixed left-0 top-0 w-80 bg-white border-r h-screen flex flex-col shadow-2xl transition-transform duration-500 -translate-x-full z-[1100]">
+        <button onclick="toggleSidebar()" class="absolute -right-12 top-10 bg-slate-900 text-white w-12 h-12 rounded-r-2xl flex items-center justify-center">
+            <span id="toggle-icon">▶</span>
+        </button>
+        <div class="p-6 bg-slate-900 text-white">
+            <h1 class="font-bold text-lg">Phát's AI Helper</h1>
+            <p id="key-indicator" class="text-[9px] opacity-60 uppercase mt-1">Gemini 2.5 Flash-Lite | Key #1</p>
+        </div>
+        <div id="chat-box" class="flex-1 p-4 overflow-y-auto space-y-4 text-sm"></div>
+        <div class="p-4 border-t flex gap-2">
+            <input type="text" id="ai-input" placeholder="Hỏi nhanh công thức..." class="w-full border rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="askAI()" class="bg-blue-600 text-white p-2 rounded-xl">➤</button>
+        </div>
+    </div>
+
+    <div id="viewport">
+        <div id="mindmap">
+            <svg width="4000" height="2500">
+                <g transform="translate(2000, 1200)">
+                    
+                    <g>
+                        <path d="M150 0 C 350 0, 400 -200, 500 -200" class="line-prob" />
+                        <path d="M500 -200 L 800 -350" class="line-prob" />
+                        <path d="M500 -200 L 800 -200" class="line-prob" />
+                        <path d="M500 -200 L 800 -50" class="line-prob" />
+                        <path d="M500 -200 L 800 100" class="line-prob" />
+
+                        <path d="M-150 0 C -350 0, -400 -200, -500 -200" class="line-stat" />
+                        <path d="-500 -200 L -800 -350" class="line-stat" />
+                        <path d="-500 -200 L -800 0" class="line-stat" />
+                        <path d="-500 -200 L -800 200" class="line-stat" />
+
+                        <path d="-800 -350 L -1150 -450" class="line-sub" />
+                        <path d="-800 -350 L -1150 -350" class="line-sub" />
+                        <path d="-800 -350 L -1150 -250" class="line-sub" />
+                    </g>
+
+                    <rect x="-160" y="-45" width="320" height="90" rx="45" fill="#0f172a" />
+                    <text y="10" text-anchor="middle" fill="white" font-weight="800" font-size="24">THỐNG KÊ & XÁC SUẤT</text>
+
+                    <g transform="translate(500, -235)">
+                        <rect width="220" height="70" rx="20" fill="#3b82f6" />
+                        <text x="110" y="42" text-anchor="middle" fill="white" font-weight="bold">XÁC SUẤT</text>
+                    </g>
+                    <g onclick="openModal('p-def')" transform="translate(800, -385)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">1. Định nghĩa</text></g>
+                    <g onclick="openModal('p-vis')" transform="translate(800, -235)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">2. Ví dụ trực quan</text></g>
+                    <g onclick="openModal('p-bay')" transform="translate(800, -85)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">3. Công thức Bayes</text></g>
+                    <g onclick="openModal('p-ex')" transform="translate(800, 65)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">4. Bài tập minh họa</text></g>
+
+                    <g transform="translate(-720, -235)">
+                        <rect width="220" height="70" rx="20" fill="#10b981" />
+                        <text x="110" y="42" text-anchor="middle" fill="white" font-weight="bold">THỐNG KÊ</text>
+                    </g>
+                    <g transform="translate(-1000, -385)"><rect width="280" height="60" rx="15" fill="#059669" /><text x="140" y="36" text-anchor="middle" fill="white" font-weight="bold">Ý NGHĨA VÀ VAI TRÒ</text></g>
+                    <g onclick="openModal('s-nature')" transform="translate(-1430, -485)"><rect width="280" height="55" rx="12" class="node-box"/><text x="140" y="33" text-anchor="middle" class="text-[10px] font-bold">1.1 Bản chất các số đặc trưng</text></g>
+                    <g onclick="openModal('s-logic')" transform="translate(-1430, -385)"><rect width="280" height="55" rx="12" class="node-box"/><text x="140" y="33" text-anchor="middle" class="text-[10px] font-bold">1.2 Ý nghĩa & Kết luận</text></g>
+                    <g onclick="openModal('s-app')" transform="translate(-1430, -285)"><rect width="280" height="55" rx="12" class="node-box"/><text x="140" y="33" text-anchor="middle" class="text-[10px] font-bold">1.3 Ứng dụng thực tiễn</text></g>
+
+                    <g onclick="openModal('s-metrics')" transform="translate(-1000, -30)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">2. Các đại lượng cụ thể</text></g>
+                    <g onclick="openModal('s-ex')" transform="translate(-1000, 170)"><rect width="280" height="60" rx="15" class="node-box"/><text x="140" y="36" text-anchor="middle" font-weight="bold" class="text-sm">3. Ví dụ minh họa</text></g>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <div id="modal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="content-card" onclick="event.stopPropagation()">
+            <div id="modal-content"></div>
+            <button onclick="closeModalDirect()" class="mt-8 w-full py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-blue-600 transition">Hoàn tất & Đóng</button>
+        </div>
+    </div>
+
+    <div id="templates" class="hidden">
+        <div id="t-p-def">
+            <h2 class="text-blue-600 font-extrabold text-2xl mb-6 italic">1. Định nghĩa Xác suất</h2>
+            <div class="space-y-4 leading-relaxed">
+                <p class="border-l-4 border-blue-500 pl-4">Xác suất có điều kiện là khả năng một sự kiện xảy ra khi bạn đã biết một sự kiện khác chắc chắn xảy ra.</p>
+                <p class="border-l-4 border-blue-500 pl-4 font-semibold">Tập trung vào không gian mẫu đã thay đổi.</p>
+                <div class="bg-blue-50 p-6 rounded-2xl text-sm italic">
+                    "Khi có điều kiện B, không gian mẫu chỉ còn các trường hợp phù hợp với B. Đánh giá A lúc này chính xác hơn vì không nhìn dữ liệu cũ."
+                </div>
+            </div>
+        </div>
+
+        <div id="t-p-vis">
+            <h2 class="text-blue-600 font-extrabold text-2xl mb-6 italic">2. Ví dụ: Nghiên cứu Bỏng</h2>
+            <div class="p-6 bg-slate-50 border rounded-2xl text-sm italic">
+                Viện nghiên cứu muốn tách riêng nhóm bỏng do <b>hóa chất</b>. Nếu chỉ nhìn tổng quát người bị bỏng, kết quả sẽ sai lệch. Việc tách riêng giúp tính xác suất có điều kiện chính xác cho từng nguyên nhân.
+            </div>
+        </div>
+
+        <div id="t-p-bay">
+            <h2 class="text-blue-600 font-extrabold text-2xl mb-6 italic">3. Công thức Bayes</h2>
+            <div class="formula-box">$$P(A|B) = \frac{P(B|A) \cdot P(A)}{P(B)}$$</div>
+            <div class="grid grid-cols-2 gap-4 text-[10px] mt-4 uppercase font-bold text-slate-400">
+                <div>• P(A|B): Hậu nghiệm</div>
+                <div>• P(A): Tiên nghiệm</div>
+            </div>
+        </div>
+
+        <div id="t-p-ex">
+            <h2 class="text-blue-600 font-extrabold text-2xl mb-6">4. Bài tập Dây chuyền A/B</h2>
+            <p class="text-sm mb-4">A(60%), B(40%). Phế phẩm A=4%, B=6%. Chọn 1 phế phẩm, tính XS từ A?</p>
+            <div class="drop-zone" onclick="document.getElementById('f-p').click()">
+                <p>Tải ảnh đáp án tại đây</p>
+                <input type="file" id="f-p" class="hidden" onchange="preview(this, 'v-p')">
+                <img id="v-p" class="mt-4 hidden w-full rounded-xl">
+            </div>
+        </div>
+
+        <div id="t-s-nature">
+            <h2 class="text-emerald-600 font-extrabold text-2xl mb-6 italic">1.1 Bản chất Số đặc trưng</h2>
+            <ul class="space-y-4 text-sm">
+                <li>• <b>R:</b> Khoảng cách lớn nhất - nhỏ nhất (Nhanh, dễ nhiễu).</li>
+                <li>• <b>$\Delta Q$:</b> Tập trung 50% dữ liệu ở giữa (Chống nhiễu tốt).</li>
+                <li class="p-4 bg-emerald-50 rounded-xl"><b>Quy luật $S$:</b> $S$ nhỏ = Ổn định. $S$ lớn = Biến động mạnh.</li>
+            </ul>
+        </div>
+
+        <div id="t-s-logic">
+            <h2 class="text-emerald-600 font-extrabold text-2xl mb-6 italic">1.2 Ý nghĩa & Kết luận</h2>
+            <div class="space-y-4">
+                <div class="p-4 border-l-4 border-emerald-500 bg-emerald-50 text-sm"><b>Độ tin cậy:</b> Độ lệch chuẩn nhỏ thì số trung bình đại diện cực tốt.</div>
+                <div class="p-4 border-l-4 border-emerald-500 bg-emerald-50 text-sm"><b>So sánh:</b> Nhóm nào có phương sai nhỏ hơn thì nhóm đó tốt và ổn định hơn.</div>
+            </div>
+        </div>
+
+        <div id="t-s-app">
+            <h2 class="text-emerald-600 font-extrabold text-2xl mb-6 italic">1.3 Ứng dụng Thực tiễn</h2>
+            <div class="grid grid-cols-2 gap-3 text-[11px]">
+                <div class="p-3 bg-blue-50 rounded-xl">🎓 <b>Giáo dục:</b> Phân hóa học lực.</div>
+                <div class="p-3 bg-red-50 rounded-xl">🔬 <b>Vật lý:</b> Sai số phép đo.</div>
+                <div class="p-3 bg-amber-50 rounded-xl">💰 <b>Kinh tế:</b> Rủi ro đầu tư.</div>
+                <div class="p-3 bg-cyan-50 rounded-xl">🌍 <b>Địa lý:</b> Ổn định khí hậu.</div>
+            </div>
+        </div>
+
+        <div id="t-s-metrics">
+            <h2 class="text-emerald-600 font-extrabold text-2xl mb-6">2. Các đại lượng cụ thể</h2>
+            <div class="space-y-4">
+                <div class="formula-box stat-card"><b>Khoảng biến thiên:</b> $R = x_{max} - x_{min}$</div>
+                <div class="formula-box stat-card"><b>Khoảng tứ phân vị:</b> $\Delta Q = Q_3 - Q_1$</div>
+                <div class="formula-box stat-card">
+                    <p class="text-xs text-emerald-600 font-bold mb-2">Phương sai ($S^2$):</p>
+                    $$S^2 = \frac{1}{n}\sum_{i=1}^{n}(x_i - \bar{x})^2$$
+                </div>
+                <div class="formula-box stat-card"><b>Độ lệch chuẩn:</b> $S = \sqrt{S^2}$</div>
+            </div>
+        </div>
+
+        <div id="t-s-ex">
+            <h2 class="text-emerald-600 font-extrabold text-2xl mb-6">3. Ví dụ minh họa Thống kê</h2>
+            <div class="drop-zone" onclick="document.getElementById('f-s').click()">
+                <p>Kéo thả ảnh bài tập vào đây</p>
+                <input type="file" id="f-s" class="hidden" onchange="preview(this, 'v-s')">
+                <img id="v-s" class="mt-4 hidden w-full rounded-xl shadow-lg">
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-8 right-8 flex flex-col gap-3">
+        <button onclick="changeZoom(0.1)" class="w-14 h-14 bg-white shadow-xl rounded-2xl font-bold text-xl">+</button>
+        <button onclick="changeZoom(-0.1)" class="w-14 h-14 bg-white shadow-xl rounded-2xl font-bold text-xl">-</button>
+        <button onclick="resetView()" class="w-14 h-14 bg-slate-900 text-white shadow-xl rounded-2xl text-[9px] font-bold">RESET</button>
+    </div>
+
+    <script>
+        const API_KEYS = ["DÁN_KEY_1_VÀO_ĐÂY", "DÁN_KEY_2_VÀO_ĐÂY"];
+        let keyIndex = 0;
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('toggle-icon').innerText = document.getElementById('sidebar').classList.contains('-translate-x-full') ? '▶' : '◀';
+        }
+
+        // Mở Modal Chính giữa
+        function openModal(id) {
+            const content = document.getElementById('t-' + id).innerHTML;
+            document.getElementById('modal-content').innerHTML = content;
+            document.getElementById('modal').classList.add('modal-active');
+            if(window.MathJax) MathJax.typesetPromise();
+        }
+        function closeModal(e) { if(e.target.id === 'modal') closeModalDirect(); }
+        function closeModalDirect() { document.getElementById('modal').classList.remove('modal-active'); }
+
+        // Mindmap Control
+        let scale = 0.7, x = 0, y = 0, isDragging = false, sX, sY;
+        const mm = document.getElementById('mindmap');
+
+        function resetView() {
+            scale = 0.75;
+            x = (window.innerWidth / 2) - (2000 * scale);
+            y = (window.innerHeight / 2) - (1200 * scale);
+            update();
+        }
+        window.onload = resetView;
+
+        document.getElementById('viewport').onmousedown = (e) => { 
+            if(e.target.closest('.node-box, button, input')) return;
+            isDragging = true; sX = e.clientX - x; sY = e.clientY - y; 
+        };
+        window.onmousemove = (e) => { if(!isDragging) return; x = e.clientX - sX; y = e.clientY - sY; update(); };
+        window.onmouseup = () => isDragging = false;
+        function changeZoom(amt) { scale = Math.min(Math.max(0.1, scale + amt), 3); update(); }
+        function update() { mm.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; }
+
+        function preview(input, id) { if(input.files && input.files[0]) { const r = new FileReader(); r.onload = (e) => { const i = document.getElementById(id); i.src = e.target.result; i.classList.remove('hidden'); }; r.readAsDataURL(input.files[0]); } }
+
+        async function askAI() {
+            const input = document.getElementById('ai-input'), chat = document.getElementById('chat-box'), ind = document.getElementById('key-indicator');
+            if(!input.value.trim()) return;
+            const text = input.value;
+            chat.innerHTML += `<div class="text-right"><span class="bg-blue-100 p-2 rounded-lg inline-block"><b>Bạn:</b> ${text}</span></div>`;
+            input.value = '';
+
+            const key = API_KEYS[keyIndex];
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: "Trả lời ngắn gọn: " + text }] }] })
+                });
+                keyIndex = (keyIndex + 1) % 2;
+                ind.innerText = `Gemini 2.5 Flash-Lite | Key #${keyIndex + 1}`;
+                const data = await res.json();
+                chat.innerHTML += `<div class="text-left mt-2 text-slate-600 italic"><b>AI:</b> ${data.candidates[0].content.parts[0].text}</div>`;
+            } catch (e) { chat.innerHTML += `<div class="text-red-500 text-xs mt-2">Lỗi Key/Kết nối.</div>`; }
+            chat.scrollTop = chat.scrollHeight;
+        }
+    </script>
+</body>
+</html>
